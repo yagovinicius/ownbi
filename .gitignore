@@ -1,0 +1,24 @@
+# 1. Sistema Operacional | Operating System & IDE
+.vscode/
+
+# 2. Linguagem (Python Cache)
+__pycache__/
+*.pyc
+
+# 3. Ambiente Virtual | Virtual Environment
+.venv/
+
+# 4. Segredos e Credenciais | Secrets & Credentials
+.env
+
+# 5. Testes | Tests & Builds
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 6. Dados do Negocio / Uploads de Usuarios | Business Data / User Uploads
+storage_system/media/*
+!storage_system/media/.gitkeep
+
+# personal drafts
+drafts/
