@@ -1,39 +1,36 @@
 import pandas as pd
 from pathlib import Path
+from ownbi.input.base_loader import BaseLoader
+import logging
 
-class DataLoader:
+logger = logging.getLogger(__name__)
+
+class FileLoader(BaseLoader):
 
     ACCEPTED_TYPES = ['.csv', '.xlsx', '.xls', '.json', '.parquet']
     LIMIT_SIZE = 50
 
     def __init__(self, file_path):
-        self.id = None
+        super().__init__()
         self.file_path = Path(file_path)
-        self.parquet_path = None
-        self.df = None
 
         self.__file_check()
         
-    def convert_file(self):
+    def extract(self):
         
         match self.__get_file_type():
             case '.csv':
-                self.df = pd.read_csv(self.file_path)
+                self._df = pd.read_csv(self.file_path)
             case '.xlsx' | '.xls':
-                self.df = pd.read_excel(self.file_path)
+                self._df = pd.read_excel(self.file_path)
             case '.json':
-                self.df = pd.read_json(self.file_path)
+                self._df = pd.read_json(self.file_path)
             case '.parquet':
-                self.df = pd.read_parquet(self.file_path)
+                self._df = pd.read_parquet(self.file_path)
             case _:
                 raise NotImplementedError(f'New format to convert {self.__get_file_type()} was not included in this method yet. Wait for updates or use a different version from the repository.')
             
         return self
-
-    def get_df(self) -> pd.DataFrame:
-        if self.df is None:
-            raise RuntimeError('The DataFrame has not yet been generated. Call the "convert_file()" method first.')
-        return self.df
     
     def __file_check(self):
         # type limiter
@@ -51,7 +48,7 @@ class DataLoader:
         if file_size == 0:
             raise ValueError('The file is empty')
         
-        print('File upload successful!')
+        logger.info('File upload successful!')
         return self
             
     def __get_file_type(self):

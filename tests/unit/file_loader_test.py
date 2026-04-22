@@ -1,6 +1,6 @@
 import pytest
 from pathlib import Path
-from ownbi.input.data_loader import DataLoader
+from ownbi.input.loaders.file_loader import FileLoader
 
 VALID_FILES = [
     'tests/storage_test/mercado.parquet',
@@ -20,12 +20,12 @@ INVALID_FILES = [
 
 @pytest.fixture(params=VALID_FILES)
 def valid_loader(request):
-    return DataLoader(file_path=request.param)
+    return FileLoader(file_path=request.param)
 
-class TestDataLoader:
+class TestFileLoader:
 
     '''
-    DataLoader TEST BACKLOG:
+    FileLoader Test | BACKLOG:
 
     // Instantiation (Initialization) Tests
     1. Instantiate successfully with valid format and size.
@@ -42,58 +42,53 @@ class TestDataLoader:
 
     # 1. Instantiation (Happy Path)
     def test_instantiation_must_accept_valid_files(self, valid_loader):
-        assert isinstance(valid_loader, DataLoader)
+        assert isinstance(valid_loader, FileLoader)
 
     # 2. Instantiation (Sad Path - Format)
     @pytest.mark.parametrize('invalid_file', INVALID_FILES)
     def test_instantiation_must_reject_invalid_formats(self, invalid_file):
-        with pytest.raises(TypeError) as exc_info:
-            DataLoader(file_path=invalid_file)
-        assert 'Unsupported format' in str(exc_info.value)
+        with pytest.raises(TypeError, match=f'Unsupported format: {Path(invalid_file).suffix}'):
+            FileLoader(file_path=invalid_file)
+
 
     # 3. Instantiation (Sad Path - Limit Size)
     def test_instantiation_must_reject_files_above_limit_size(self, tmp_path):
         fake_path = tmp_path / 'heavy_file.csv'
-        limit_size = DataLoader.LIMIT_SIZE
+        limit_size = FileLoader.LIMIT_SIZE
         file_size = (limit_size * 1024**2) + 1
 
         with open(fake_path, 'wb') as f:
             f.seek(file_size)
             f.write(b'\0') 
 
-        with pytest.raises(ValueError) as exc_info:
-            DataLoader(file_path=str(fake_path))
-        
-        assert f'File size exceeds the limit of {limit_size}MB' in str(exc_info.value)
+        with pytest.raises(ValueError, match=f'File size exceeds the limit of {limit_size}MB'):
+            FileLoader(file_path=str(fake_path))
 
     # 3.1 Instantiation (Sad Path - Empty Size)
     def test_instantiation_must_reject_empty_files(self, tmp_path):
         empty_path = Path(tmp_path / 'empty.csv')
         empty_path.touch()
 
-        with pytest.raises(ValueError) as exc_info:
-            DataLoader(file_path=empty_path)
-        assert 'The file is empty' in str(exc_info)
+        with pytest.raises(ValueError, match='The file is empty'):
+            FileLoader(file_path=empty_path)
 
     # 4. Conversion (Happy Path)
-    def test_convert_file_must_generate_dataframe(self, valid_loader):
-        valid_loader.convert_file()
+    def test_extract_must_generate_dataframe(self, valid_loader):
+        valid_loader.extract()
         
         df = valid_loader.get_df()
         assert df is not None
         assert not df.empty
 
     # 5. Conversion (Sad Path - Implementation)
-    def test_convert_file_must_notify_and_reject_not_implemented_types(self, monkeypatch):
-        fake_new_type = DataLoader.ACCEPTED_TYPES + ['.xml']
-        monkeypatch.setattr(DataLoader, 'ACCEPTED_TYPES', fake_new_type)
+    def test_extract_must_notify_and_reject_not_implemented_types(self, monkeypatch):
+        fake_new_type = FileLoader.ACCEPTED_TYPES + ['.xml']
+        monkeypatch.setattr(FileLoader, 'ACCEPTED_TYPES', fake_new_type)
 
-        with pytest.raises(NotImplementedError) as exc_info:
-            DataLoader(file_path='tests/testing_files/cd_catalog.xml').convert_file()
-        assert 'New format to convert .xml was not included in this method yet.' in str(exc_info.value)
+        with pytest.raises(NotImplementedError, match='New format to convert .xml was not included in this method yet. Wait for updates or use a different version from the repository.'):
+            FileLoader(file_path='tests/testing_files/cd_catalog.xml').extract()
 
     # 6. Getting DataFrame (Sad Path - Re)
     def test_get_df_must_start_and_reject_empty_not_converted_input(self, valid_loader):
-        with pytest.raises(RuntimeError) as exc_info:
+        with pytest.raises(RuntimeError, match=r'The DataFrame has not yet been generated. Call the "extract\(\)" method first.'):
             valid_loader.get_df()
-        assert 'Call the "convert_file()" method first' in str(exc_info.value)

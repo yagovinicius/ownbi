@@ -1,0 +1,46 @@
+PYTEST:
+
+// pytest local:
+pytest -s -v
+
+// pytest coverage:
+pytest --cov=folder test_folder/
+
+ex: pytest --cov=classes tests/
+
+// pytest advanced:
+--cov-report=html
+
+// final ex:
+pytest --cov=classes --cov-report=html tests/ -s -v (optional)
+
+GIT:
+
+// inital config
+git init
+
+// branch
+git branch -M main
+
+// get all
+git add .
+
+// commit
+git commit -m "tag: title" -m "description"
+
+// send
+git push -u origin main
+
+// after first commit...
+git add .
+git commit -m "tag: title" -m "description"
+git push
+
+// push an existing repository
+git remote add origin https://github.com/yagovinicius/ownbi.git
+git branch -M main
+git push -u origin main
+
+REPOMIX:
+
+// syntax

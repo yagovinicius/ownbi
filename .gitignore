@@ -20,5 +20,5 @@ htmlcov/
 storage_system/media/*
 !storage_system/media/.gitkeep
 
-# personal drafts
-drafts/
+# personal
+drafts/repomix-output.xml
